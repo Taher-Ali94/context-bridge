@@ -133,10 +133,17 @@ export async function generateWithOnDeviceAI(rawConversation, onChunk, onDone, o
 
     let fullText = ''
     for await (const chunk of stream) {
-      // The Prompt API streams cumulative text (not delta chunks) in some versions,
-      // and delta chunks in others. We always display the latest value from the
-      // stream directly, since it's already the running total in cumulative mode.
-      fullText = chunk
+      const next = String(chunk ?? '')
+
+      // Handle both Prompt API behaviors:
+      // 1) cumulative snapshots ("Hello", "Hello world")
+      // 2) deltas ("Hello", " world")
+      if (fullText && next.startsWith(fullText)) {
+        fullText = next // cumulative snapshot
+      } else {
+        fullText += next // delta chunk
+      }
+
       onChunk(fullText)
     }
 
